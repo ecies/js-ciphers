@@ -7,7 +7,7 @@
     "test": "vitest"
   },
   "dependencies": {
-    "@ecies/ciphers": "file:.."
+    "@ecies/ciphers": "link:.."
   },
   "devDependencies": {
     "@vitest/browser": "^5.1.2",
