@@ -48,6 +48,10 @@
       "deno": "./dist/chacha/node.js",
       "bun": "./dist/chacha/noble.js",
       "default": "./dist/chacha/node.js"
+    },
+    "./payload": {
+      "types": "./dist/payload.d.ts",
+      "default": "./dist/payload.js"
     }
   },
   "scripts": {

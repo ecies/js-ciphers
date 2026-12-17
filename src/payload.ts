@@ -1,0 +1,49 @@
+// nonce || tag || cipherText, the layout the ECIES packages share. The cipher is an argument, so
+// this imports neither aes nor chacha: it needs no export of its own per runtime, and bundlers
+// can drop the cipher that isn't used.
+import { type Cipher, concatBytes } from "@noble/ciphers/utils";
+
+const AEAD_TAG_LENGTH = 16;
+
+/**
+ * `aes256gcm`, `chacha20` or `xchacha20`. `aes256cbc` has the same type but isn't an AEAD: it has
+ * no tag, so a payload made with it wouldn't be authenticated. Don't pass it.
+ */
+export type AEAD = (key: Uint8Array, nonce: Uint8Array, AAD?: Uint8Array) => Cipher;
+
+/**
+ * encrypt to `nonce || tag || cipherText`. The nonce goes in the payload as it is: never use one
+ * twice with the same key.
+ */
+export const sealPayload = (
+  aead: AEAD,
+  key: Uint8Array,
+  nonce: Uint8Array,
+  plainText: Uint8Array,
+  AAD?: Uint8Array
+): Uint8Array => {
+  // the ciphers follow noble, which puts the tag last: cipherText || tag
+  const encrypted = aead(key, nonce, AAD).encrypt(plainText);
+  const tagStart = encrypted.length - AEAD_TAG_LENGTH;
+  return concatBytes(nonce, encrypted.subarray(tagStart), encrypted.subarray(0, tagStart));
+};
+
+/**
+ * decrypt `nonce || tag || cipherText`, with the length of the nonce it was sealed with. Throws
+ * if the payload is too short to hold a nonce and a tag, or doesn't authenticate.
+ */
+export const openPayload = (
+  aead: AEAD,
+  key: Uint8Array,
+  nonceLength: 12 | 16 | 24,
+  payload: Uint8Array,
+  AAD?: Uint8Array
+): Uint8Array => {
+  const tagEnd = nonceLength + AEAD_TAG_LENGTH;
+  if (payload.length < tagEnd) {
+    throw new Error(`payload must be at least ${tagEnd} bytes`);
+  }
+  const nonce = payload.subarray(0, nonceLength);
+  const tag = payload.subarray(nonceLength, tagEnd);
+  return aead(key, nonce, AAD).decrypt(concatBytes(payload.subarray(tagEnd), tag));
+};

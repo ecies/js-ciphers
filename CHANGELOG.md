@@ -1,5 +1,9 @@
 # Release Notes
 
+## 0.2.8
+
+- Add `sealPayload` and `openPayload` in `@ecies/ciphers/payload`, which encrypt to and decrypt from `nonce || tag || cipherText` with `aes256gcm`, `chacha20` or `xchacha20`
+
 ## 0.2.7
 
 - Bump dependencies

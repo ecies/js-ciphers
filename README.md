@@ -66,6 +66,27 @@ As in `@noble/ciphers`, the key, nonce, AAD, plaintext and ciphertext must be `U
 
 If key is fixed and nonce is less than 16 bytes, **avoid randomly generated nonce**.
 
+## Payload
+
+A cipher's `encrypt` returns `cipherText || tag`, without the nonce. `@ecies/ciphers/payload` puts all three in one array, as `nonce || tag || cipherText`:
+
+```js
+import { aes256gcm } from "@ecies/ciphers/aes";
+import { openPayload, sealPayload } from "@ecies/ciphers/payload";
+import { randomBytes } from "@noble/ciphers/webcrypto";
+
+const key = randomBytes();
+const msg = new TextEncoder().encode("hello world🌍!");
+const aad = new TextEncoder().encode("label"); // optional
+
+const payload = sealPayload(aes256gcm, key, randomBytes(16), msg, aad);
+const opened = openPayload(aes256gcm, key, 16, payload, aad); // 16: the nonce's length
+```
+
+- The first argument is `aes256gcm`, `chacha20` or `xchacha20`. Don't pass `aes256cbc`: it has no tag, so the payload wouldn't be authenticated.
+- The payload doesn't record the cipher, the nonce's length or the AAD. Pass `openPayload` the ones it was sealed with.
+- `openPayload` throws if the payload is too short to hold a nonce and a tag, or doesn't authenticate.
+
 ## Known limitations
 
 - `xchacha20-poly1305` is implemented with pure JS [`hchacha20`](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha#section-2.2) function and `node:crypto`'s `chacha20-poly1305` on node/deno.
