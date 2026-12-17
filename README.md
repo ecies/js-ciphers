@@ -84,6 +84,7 @@ const opened = openPayload(aes256gcm, key, 16, payload, aad); // 16: the nonce's
 ```
 
 - The first argument is `aes256gcm`, `chacha20` or `xchacha20`. Don't pass `aes256cbc`: it has no tag, so the payload wouldn't be authenticated.
+- The payload starts with the nonce, unencrypted. `sealPayload` refuses a nonce that isn't 12, 16 or 24 bytes, so a 32-byte key passed in its place throws.
 - The payload doesn't record the cipher, the nonce's length or the AAD. Pass `openPayload` the ones it was sealed with.
 - `openPayload` throws if the payload is too short to hold a nonce and a tag, or doesn't authenticate.
 

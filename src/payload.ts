@@ -12,8 +12,8 @@ const AEAD_TAG_LENGTH = 16;
 export type AEAD = (key: Uint8Array, nonce: Uint8Array, AAD?: Uint8Array) => Cipher;
 
 /**
- * encrypt to `nonce || tag || cipherText`. The nonce goes in the payload as it is: never use one
- * twice with the same key.
+ * encrypt to `nonce || tag || cipherText`. The nonce is 12, 16 or 24 bytes, as the cipher takes,
+ * and goes in the payload as it is: never use one twice with the same key.
  */
 export const sealPayload = (
   aead: AEAD,
@@ -22,6 +22,11 @@ export const sealPayload = (
   plainText: Uint8Array,
   AAD?: Uint8Array
 ): Uint8Array => {
+  // aes256gcm takes a nonce of almost any length, so it would take a key or a message passed here
+  // by mistake, and the payload would show it. openPayload takes no other lengths either.
+  if (nonce.length !== 12 && nonce.length !== 16 && nonce.length !== 24) {
+    throw new Error("nonce must be 12, 16 or 24 bytes");
+  }
   // the ciphers follow noble, which puts the tag last: cipherText || tag
   const encrypted = aead(key, nonce, AAD).encrypt(plainText);
   const tagStart = encrypted.length - AEAD_TAG_LENGTH;

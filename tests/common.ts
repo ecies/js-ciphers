@@ -1,3 +1,5 @@
+import { runInNewContext } from "node:vm";
+
 import type { Cipher } from "@noble/ciphers/utils";
 import { expect } from "vitest";
 
@@ -14,6 +16,14 @@ export const ResizableArrayBuffer = ArrayBuffer as unknown as new (
   byteLength: number,
   options: { maxByteLength: number }
 ) => ResizableBuffer;
+
+// a Uint8Array made in another realm, such as an iframe or a vm context, isn't an instance of
+// this realm's Uint8Array
+export const fromOtherRealm = (bytes: Uint8Array): Uint8Array => {
+  const copy = runInNewContext(`new Uint8Array(${bytes.length})`) as Uint8Array;
+  copy.set(bytes);
+  return copy;
+};
 
 export function testRandom(data: Uint8Array, noble: Cipher, compat: Cipher) {
   const encrypted = noble.encrypt(data);

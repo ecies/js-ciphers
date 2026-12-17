@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 import { concatBytes, hexToBytes } from "@noble/ciphers/utils";
 import { randomBytes } from "@noble/ciphers/webcrypto";
 import { describe, expect, it } from "vitest";
@@ -7,7 +9,7 @@ import * as nodeAes from "../src/aes/node";
 import * as nobleChacha from "../src/chacha/noble";
 import * as nodeChacha from "../src/chacha/node";
 import { type AEAD, openPayload, sealPayload } from "../src/payload";
-import { hello, ResizableArrayBuffer } from "./common";
+import { fromOtherRealm, hello, ResizableArrayBuffer } from "./common";
 
 const TAG_LENGTH = 16;
 
@@ -31,7 +33,7 @@ const sunscreen =
 
 const cases: Case[] = [
   {
-    // https://github.com/C2SP/wycheproof/tree/master/testvectors
+    // tcId 91 in https://github.com/C2SP/wycheproof/blob/main/testvectors_v1/aes_gcm_test.json
     name: "aes256gcm with a 12-byte nonce",
     node: nodeAes.aes256gcm,
     noble: nobleAes.aes256gcm,
@@ -44,7 +46,7 @@ const cases: Case[] = [
     tag: "9a4a2579529301bcfb71c78d4060f52c",
   },
   {
-    // the same file in testvectors_v1, tcId 240
+    // tcId 240 in the same file
     name: "aes256gcm with a 16-byte nonce",
     node: nodeAes.aes256gcm,
     noble: nobleAes.aes256gcm,
@@ -120,6 +122,33 @@ for (const path of ["node", "noble"] as const) {
       const sealed = sealPayload(aead, key, nonce, hello);
       expect(openPayload(aead, key, nonceLength, sealed)).toStrictEqual(hello);
       expect(sealPayload(aead, key, nonce, hello, new Uint8Array(0))).toStrictEqual(sealed);
+    });
+
+    // The nonce goes in the payload as it is, and aes256gcm takes one of almost any length. So
+    // a message or a key passed in its place would be sealed, and readable in the payload.
+    it("refuses to seal with a nonce that isn't 12, 16 or 24 bytes", () => {
+      const messages: Record<number, string> = {};
+      for (let length = 0; length <= 64; length++) {
+        if (![12, 16, 24].includes(length)) {
+          messages[length] = messageOf(() =>
+            sealPayload(aead, key, randomBytes(length), plainText, aad)
+          );
+        }
+      }
+      expect(new Set(Object.values(messages))).toStrictEqual(
+        new Set(["nonce must be 12, 16 or 24 bytes"])
+      );
+      expect(Object.keys(messages)).toHaveLength(62);
+    });
+
+    it("takes Buffers, and Uint8Arrays from another realm", () => {
+      for (const wrap of [(bytes: Uint8Array) => Buffer.from(bytes), fromOtherRealm]) {
+        const given = [wrap(key), wrap(nonce), wrap(plainText), wrap(aad)] as const;
+        expect(sealPayload(aead, ...given)).toStrictEqual(payload);
+        expect(
+          openPayload(aead, wrap(key), nonceLength, wrap(payload), wrap(aad))
+        ).toStrictEqual(plainText);
+      }
     });
 
     // eciesjs's payload follows a public key, so it starts at any offset in its buffer
