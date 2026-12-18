@@ -78,8 +78,8 @@ jobs:
       - run: |
           bun test ./tests/aes/warm.test.ts
           bun test tests/aes
-
-      - run: deno task test
+      # pnpm 12+ does not work with deno task test (Deno 2.9.9)
+      - run: deno run -A npm:vitest
 
       - name: check the examples
         run: |
