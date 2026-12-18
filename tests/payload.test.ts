@@ -89,9 +89,9 @@ const cases: Case[] = [
   },
 ];
 
-// what node:crypto and noble throw on a tag that doesn't match; node:crypto reports it as the
-// first on OpenSSL 3, which the official Node builds bundle, and as the second on OpenSSL 4, which
-// Homebrew's node@24 links
+// what node:crypto and noble throw on a tag that doesn't match; node:crypto's message depends on
+// the OpenSSL that Node is built with: the official Node 24 builds, on OpenSSL 3, give the first,
+// and Homebrew's node@24, on OpenSSL 4, the second
 const tagMismatch = /unable to authenticate data|bad decrypt|invalid (ghash )?tag/;
 
 // what `f` throws, or "returned"
