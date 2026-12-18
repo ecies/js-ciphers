@@ -89,8 +89,9 @@ const cases: Case[] = [
   },
 ];
 
-// what node:crypto and noble throw on a tag that doesn't match; Node 24.22 reports it as the
-// second, and the versions before it as the first
+// what node:crypto and noble throw on a tag that doesn't match; node:crypto reports it as the
+// first on OpenSSL 3, which the official Node builds bundle, and as the second on OpenSSL 4, which
+// Homebrew's node@24 links
 const tagMismatch = /unable to authenticate data|bad decrypt|invalid (ghash )?tag/;
 
 // what `f` throws, or "returned"
@@ -139,6 +140,63 @@ for (const path of ["node", "noble"] as const) {
         new Set(["nonce must be 12, 16 or 24 bytes"])
       );
       expect(Object.keys(messages)).toHaveLength(62);
+    });
+
+    // what a JavaScript caller, or a cast, can pass. The ciphers refuse each of them too, but
+    // without this check undefined, the second Uint16Array and the DataView reach the length check
+    // first: undefined throws a TypeError there, and the other two are told to fix their length.
+    it("refuses to seal with a nonce that isn't a Uint8Array, before reading its length", () => {
+      const notBytes = [
+        undefined,
+        "k".repeat(16),
+        Array.from(randomBytes(16)),
+        new Uint16Array(16),
+        new Uint16Array(8),
+        new DataView(new ArrayBuffer(16)),
+      ];
+      const messages = notBytes.map((n) =>
+        messageOf(() => sealPayload(aead, key, n as unknown as Uint8Array, plainText, aad))
+      );
+      expect(messages).toStrictEqual(
+        Array(notBytes.length).fill("nonce must be a Uint8Array")
+      );
+    });
+
+    // the type takes only 12, 16 or 24; a JavaScript caller can pass anything, and a payload
+    // sealed by hand with a longer nonce would otherwise open
+    it("refuses to open with a nonce length other than 12, 16 or 24", () => {
+      const long = concatBytes(randomBytes(64), payload);
+      const lengths: unknown[] = [
+        ...Array.from({ length: 65 }, (_, length) => length).filter(
+          (length) => ![12, 16, 24].includes(length)
+        ),
+        "16",
+        undefined,
+      ];
+      const messages = lengths.map((length) =>
+        messageOf(() => openPayload(aead, key, length as 12, long, aad))
+      );
+      expect(lengths).toHaveLength(64);
+      expect(messages).toStrictEqual(
+        Array(lengths.length).fill("nonceLength must be 12, 16 or 24")
+      );
+    });
+
+    it("refuses to open a payload that isn't a Uint8Array", () => {
+      const notBytes = [
+        undefined,
+        "k".repeat(payload.length),
+        Array.from(payload),
+        new Uint16Array(payload.length),
+      ];
+      const messages = notBytes.map((p) =>
+        messageOf(() =>
+          openPayload(aead, key, nonceLength, p as unknown as Uint8Array, aad)
+        )
+      );
+      expect(messages).toStrictEqual(
+        Array(notBytes.length).fill("payload must be a Uint8Array")
+      );
     });
 
     it("takes Buffers, and Uint8Arrays from another realm", () => {

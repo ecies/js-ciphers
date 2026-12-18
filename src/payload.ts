@@ -3,6 +3,8 @@
 // can drop the cipher that isn't used.
 import { type Cipher, concatBytes } from "@noble/ciphers/utils";
 
+import { _isBytes } from "./_bytes.js";
+
 const AEAD_TAG_LENGTH = 16;
 
 /**
@@ -22,8 +24,13 @@ export const sealPayload = (
   plainText: Uint8Array,
   AAD?: Uint8Array
 ): Uint8Array => {
+  // checked before its length is read, as the ciphers do
+  if (!_isBytes(nonce)) {
+    throw new Error("nonce must be a Uint8Array");
+  }
   // aes256gcm takes a nonce of almost any length, so it would take a key or a message passed here
-  // by mistake, and the payload would show it. openPayload takes no other lengths either.
+  // by mistake, and the payload would show it. This refuses a 32-byte key, but not a message of
+  // 12, 16 or 24 bytes. openPayload takes no other lengths either.
   if (nonce.length !== 12 && nonce.length !== 16 && nonce.length !== 24) {
     throw new Error("nonce must be 12, 16 or 24 bytes");
   }
@@ -44,6 +51,13 @@ export const openPayload = (
   payload: Uint8Array,
   AAD?: Uint8Array
 ): Uint8Array => {
+  // the type takes no other lengths, but a JavaScript caller can pass any value
+  if (nonceLength !== 12 && nonceLength !== 16 && nonceLength !== 24) {
+    throw new Error("nonceLength must be 12, 16 or 24");
+  }
+  if (!_isBytes(payload)) {
+    throw new Error("payload must be a Uint8Array");
+  }
   const tagEnd = nonceLength + AEAD_TAG_LENGTH;
   if (payload.length < tagEnd) {
     throw new Error(`payload must be at least ${tagEnd} bytes`);
