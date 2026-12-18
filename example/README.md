@@ -2,7 +2,9 @@
 
 ## Install
 
-Run with `bun install` (or `pnpm install`)
+Build the package first, at the repository root: `pnpm install && pnpm build`. This folder installs that build through `file:..`.
+
+Then, in this folder, run `bun install` (or `pnpm install`).
 
 ## bun
 
