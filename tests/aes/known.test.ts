@@ -5,9 +5,9 @@ import { aes256cbc as _aes256cbc, aes256gcm as _aes256gcm } from "../../src/aes/
 import { aes256cbc, aes256gcm } from "../../src/aes/node";
 import { testKnown } from "../common";
 
-// from https://github.com/C2SP/wycheproof/tree/master/testvectors
 describe("test known", () => {
   it("tests gcm", () => {
+    // tcId 91 in https://github.com/C2SP/wycheproof/blob/main/testvectors_v1/aes_gcm_test.json
     const key = hexToBytes(
       "92ace3e348cd821092cd921aa3546374299ab46209691bc28b8752d17f123c20"
     );
@@ -26,6 +26,7 @@ describe("test known", () => {
   });
 
   it("tests cbc", () => {
+    // tcId 145 in https://github.com/C2SP/wycheproof/blob/main/testvectors_v1/aes_cbc_pkcs5_test.json
     const key = hexToBytes(
       "7bf9e536b66a215c22233fe2daaa743a898b9acb9f7802de70b40e3d6e43ef97"
     );
