@@ -26,7 +26,7 @@ Otherwise (e.g. browser, react native), it'll use [`@noble/ciphers`](https://git
 >
 > There are some limitations, see [Known limitations](#known-limitations) below.
 >
-> This library is tree-shakeable, unused code will be excluded by bundlers.
+> `@ecies/ciphers/aes`, `@ecies/ciphers/chacha` and `@ecies/ciphers/payload` are separate entry points, so a bundle holds only the ones your code imports.
 
 Check the [example](./example/) folder for more usages.
 
