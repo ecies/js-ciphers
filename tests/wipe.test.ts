@@ -56,7 +56,8 @@ type Case = {
   error: RegExp;
 };
 
-// Node 16 to 22 report a tag mismatch as the first, and Node 24.22 as the second
+// the message depends on the OpenSSL Node is built with: the official Node 24 builds, on
+// OpenSSL 3, give the first for a tag mismatch, and Homebrew's node@24, on OpenSSL 4, the second
 const tagMismatch = /unable to authenticate data|bad decrypt/;
 
 const cases: Case[] = [

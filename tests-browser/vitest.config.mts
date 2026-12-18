@@ -6,7 +6,7 @@ export default defineConfig({
   // to the browser as is; pre-bundling converts it to ESM. Vite's cache doesn't notice a
   // rebuilt dist, so the bundle is rebuilt on every run.
   optimizeDeps: {
-    include: ["@ecies/ciphers/aes", "@ecies/ciphers/chacha"],
+    include: ["@ecies/ciphers/aes", "@ecies/ciphers/chacha", "@ecies/ciphers/payload"],
     force: true,
   },
   test: {

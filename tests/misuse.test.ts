@@ -2,7 +2,6 @@
 // refuse too. noble does it in wrapCipher (@noble/ciphers 1.3.0, utils.js:277-330), which
 // browsers, React Native and Bun's chacha get.
 import { Buffer } from "node:buffer";
-import { runInNewContext } from "node:vm";
 
 import type { Cipher } from "@noble/ciphers/utils";
 import { randomBytes } from "@noble/ciphers/webcrypto";
@@ -12,7 +11,13 @@ import * as nobleAes from "../src/aes/noble";
 import * as nodeAes from "../src/aes/node";
 import * as nobleChacha from "../src/chacha/noble";
 import * as nodeChacha from "../src/chacha/node";
-import { hello, ResizableArrayBuffer, type ResizableBuffer, testRandom } from "./common";
+import {
+  fromOtherRealm,
+  hello,
+  ResizableArrayBuffer,
+  type ResizableBuffer,
+  testRandom,
+} from "./common";
 
 type Make = (key: Uint8Array, nonce: Uint8Array, AAD?: Uint8Array) => Cipher;
 type Case = { name: string; node: Make; noble: Make; nonceLength: number; AEAD: boolean };
@@ -60,14 +65,6 @@ const notBytes = (length: number): [string, Uint8Array][] =>
       ["a Uint16Array", new Uint16Array(length / 2)],
     ] as [string, unknown][]
   ).map(([label, value]) => [label, value as Uint8Array]);
-
-// a Uint8Array made in another realm, such as an iframe or a vm context, isn't an instance of
-// this realm's Uint8Array
-const fromOtherRealm = (bytes: Uint8Array): Uint8Array => {
-  const copy = runInNewContext(`new Uint8Array(${bytes.length})`) as Uint8Array;
-  copy.set(bytes);
-  return copy;
-};
 
 // a copy of bytes in a view over a buffer of its own, which a cut below can take away
 const cuttable = (bytes: Uint8Array): [Uint8Array, ResizableBuffer] => {

@@ -1,5 +1,7 @@
 import { aes256cbc, aes256gcm } from "@ecies/ciphers/aes";
-import { xchacha20 } from "@ecies/ciphers/chacha";
+import { chacha20, xchacha20 } from "@ecies/ciphers/chacha";
+import { openPayload, sealPayload } from "@ecies/ciphers/payload";
+import { concatBytes } from "@noble/ciphers/utils";
 import { randomBytes } from "@noble/ciphers/webcrypto";
 
 import { describe, expect, it } from "vitest";
@@ -35,6 +37,32 @@ describe("test random", () => {
     const nonce = randomBytes(24);
     const aad = randomBytes(8);
     checkCipher(xchacha20, key, nonce, aad);
+  });
+
+  it("seals and opens nonce || tag || cipherText", () => {
+    const aeads = [
+      [aes256gcm, 12],
+      [aes256gcm, 16],
+      [chacha20, 12],
+      [xchacha20, 24],
+    ] as const;
+    for (const [aead, nonceLength] of aeads) {
+      const label = `${aead.name}, ${nonceLength}`;
+      const key = randomBytes(32);
+      const nonce = randomBytes(nonceLength);
+      const aad = randomBytes(8);
+      const payload = sealPayload(aead, key, nonce, data, aad);
+
+      const encrypted = aead(key, nonce, aad).encrypt(data); // cipherText || tag
+      const cipherText = encrypted.subarray(0, data.length);
+      const tag = encrypted.subarray(data.length);
+      expect(payload, label).toStrictEqual(concatBytes(nonce, tag, cipherText));
+      expect(openPayload(aead, key, nonceLength, payload, aad), label).toStrictEqual(data);
+      payload[payload.length - 1] ^= 1;
+      expect(() => openPayload(aead, key, nonceLength, payload, aad), label).toThrowError(
+        "invalid"
+      );
+    }
   });
 
   type Resizable = ArrayBuffer & { resize(byteLength: number): void; transfer(): ArrayBuffer };
