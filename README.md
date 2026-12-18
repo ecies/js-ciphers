@@ -57,7 +57,7 @@ As in `@noble/ciphers`, the key, nonce, AAD, plaintext and ciphertext must be `U
 - `aes-256-gcm`
   - Both 16 bytes and 12 bytes nonce are supported.
 - `aes-256-cbc`
-  - **Only for legacy applications**. You should use `xchacha20-poly1305` or `aes-256-gcm` as possible.
+  - **Only for legacy applications**. You should use `xchacha20-poly1305` or `aes-256-gcm` where possible.
   - Nonce is always 16 bytes.
 - `chacha20-poly1305`
   - Nonce is always 12 bytes.
