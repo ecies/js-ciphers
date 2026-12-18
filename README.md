@@ -91,4 +91,4 @@ const opened = openPayload(aes256gcm, key, 16, payload, aad); // 16: the nonce's
 ## Known limitations
 
 - `xchacha20-poly1305` is implemented with pure JS [`hchacha20`](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha#section-2.2) function and `node:crypto`'s `chacha20-poly1305` on node/deno.
-- Currently (Nov 2026), `node:crypto`'s `chacha20-poly1305` is not supported on [bun](https://github.com/oven-sh/bun/issues/8072), `@noble/ciphers`'s implementation is used instead. Deno [supports](https://github.com/denoland/deno/issues/28411) it from 2.7.10, the oldest Deno this package supports: on Deno, `chacha20` and `xchacha20` always use `node:crypto`, so they don't run on an older version.
+- Currently (Dec 2026), `node:crypto`'s `chacha20-poly1305` is not supported on [bun](https://github.com/oven-sh/bun/issues/8072), `@noble/ciphers`'s implementation is used instead. Deno [supports](https://github.com/denoland/deno/issues/28411) it from 2.7.10, the oldest Deno this package supports: on Deno, `chacha20` and `xchacha20` always use `node:crypto`, so they don't run on an older version.
