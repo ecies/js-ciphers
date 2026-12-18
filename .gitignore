@@ -5,6 +5,7 @@ dist/
 .DS_Store
 
 # example
+example/bun.lock
 example/bun.lockb
 example/deno.lock
 example/pnpm-lock.yaml

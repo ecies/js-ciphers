@@ -81,12 +81,12 @@ jobs:
 
       - run: deno task test
 
-      - name: check main.js
+      - name: check the examples
         run: |
           ./scripts/check-runtime.sh example/main.js
           ./scripts/check-runtime.sh example/quick-start.js
 
-      - name: check main.js on mininum supported node version
+      - name: check main.js on minimum supported node version
         run: |
           curl -sL https://nodejs.org/download/release/v16.0.0/node-v16.0.0-linux-x64.tar.gz | tar -xz
           ./node-v16.0.0-linux-x64/bin/node example/main.js && rm -rf node-v16.0.0-linux-x64

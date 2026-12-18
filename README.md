@@ -26,7 +26,7 @@ Otherwise (e.g. browser, react native), it'll use [`@noble/ciphers`](https://git
 >
 > There are some limitations, see [Known limitations](#known-limitations) below.
 >
-> This library is tree-shakeable, unused code will be excluded by bundlers.
+> `@ecies/ciphers/aes`, `@ecies/ciphers/chacha` and `@ecies/ciphers/payload` are separate entry points, so a bundle holds only the ones your code imports.
 
 Check the [example](./example/) folder for more usages.
 
@@ -48,7 +48,7 @@ const cipher = aes256gcm(key, nonce);
 console.log("decrypted:", decoder.decode(cipher.decrypt(cipher.encrypt(msg))));
 ```
 
-The API follows `@noble/ciphers`'s API for ease of use, you can check their [examples](https://github.com/paulmillr/noble-ciphers#examples) as well.
+The API follows `@noble/ciphers`'s API for ease of use, you can check their [examples](https://github.com/paulmillr/noble-ciphers/tree/1.3.0#examples) as well.
 
 As in `@noble/ciphers`, the key, nonce, AAD, plaintext and ciphertext must be `Uint8Array`s, and a cipher encrypts only once: make a new one, with a new nonce, for each message. It can decrypt any number of times. Every cipher takes only a 32-byte key, so `aes256gcm` and `aes256cbc` always run AES-256.
 
@@ -57,7 +57,7 @@ As in `@noble/ciphers`, the key, nonce, AAD, plaintext and ciphertext must be `U
 - `aes-256-gcm`
   - Both 16 bytes and 12 bytes nonce are supported.
 - `aes-256-cbc`
-  - **Only for legacy applications**. You should use `xchacha20-poly1305` or `aes-256-gcm` as possible.
+  - **Only for legacy applications**. You should use `xchacha20-poly1305` or `aes-256-gcm` where possible.
   - Nonce is always 16 bytes.
 - `chacha20-poly1305`
   - Nonce is always 12 bytes.
@@ -91,5 +91,4 @@ const opened = openPayload(aes256gcm, key, 16, payload, aad); // 16: the nonce's
 ## Known limitations
 
 - `xchacha20-poly1305` is implemented with pure JS [`hchacha20`](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha#section-2.2) function and `node:crypto`'s `chacha20-poly1305` on node/deno.
-- Currently (Nov 2026), `node:crypto`'s `chacha20-poly1305` is not supported on [bun](https://github.com/oven-sh/bun/issues/8072), `@noble/ciphers`'s implementation is used instead. From deno 2.7.10, `node:crypto`'s `chacha20-poly1305` is [supported](https://github.com/denoland/deno/issues/28411). Please upgrade deno to use native implementation for better performance.
-- Some old versions of `deno` [did not support](https://github.com/denoland/deno/discussions/17964#discussioncomment-10917259) **indirect** conditional exports. For example, if a library uses `@ecies/ciphers`, client code of that library might fall back to the `node:crypto` implementation and would not work properly, specifically `aes-256-gcm` and `chacha20-poly1305`. If you found such a problem, upgrade deno and run with `--conditions deno` (>=2.4.0) or `--unstable-node-conditions deno`(>=2.3.6,<2.4.0).
+- Currently (Dec 2026), `node:crypto`'s `chacha20-poly1305` is not supported on [bun](https://github.com/oven-sh/bun/issues/8072), `@noble/ciphers`'s implementation is used instead. Deno [supports](https://github.com/denoland/deno/issues/28411) it from 2.7.10, the oldest Deno this package supports: on Deno, `chacha20` and `xchacha20` always use `node:crypto`, so they don't run on an older version.
